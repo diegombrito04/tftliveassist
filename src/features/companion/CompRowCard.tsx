@@ -1,7 +1,15 @@
+import { getCompPresentation } from "../../core/companion/compPresentation";
 import type { RankedDirectionEntry } from "../../core/explorer/companionExplorer";
 import type { ResolvedCompStats } from "../../core/stats/resolvedCompStats";
+import { ChampionItemLoadout } from "./ui/ChampionItemLoadout";
+import { ChampionPortrait } from "./ui/ChampionPortrait";
+import { ChampionPortraitStrip } from "./ui/ChampionPortrait";
+import { StatMetric } from "./ui/StatMetric";
+import { TraitBadge } from "./ui/TraitBadge";
+import { getTierBadgeClass, getToneChipClass } from "./ui/visualTokens";
 
 interface CompRowCardProps {
+  modeId: string;
   entry: RankedDirectionEntry;
   resolvedStats: ResolvedCompStats;
   fitPercent: number;
@@ -12,6 +20,7 @@ interface CompRowCardProps {
 }
 
 export function CompRowCard({
+  modeId,
   entry,
   resolvedStats,
   fitPercent,
@@ -20,87 +29,145 @@ export function CompRowCard({
   onInspect,
   onPin
 }: CompRowCardProps) {
+  const presentation = getCompPresentation(modeId, entry);
+
   return (
     <div
-      className={`rounded-[1.45rem] border p-4 transition ${
+      className={`group relative overflow-hidden rounded-[1.55rem] border px-4 py-4 transition lg:px-5 ${
         selected
-          ? "border-aqua/30 bg-[linear-gradient(180deg,rgba(74,215,209,0.12),rgba(255,255,255,0.03))]"
-          : "border-white/10 bg-black/25 hover:border-white/20 hover:bg-white/5"
+          ? "border-aqua/28 bg-[linear-gradient(180deg,rgba(74,215,209,0.12),rgba(255,255,255,0.025))] shadow-[0_22px_48px_rgba(0,0,0,0.24)]"
+          : pinned
+            ? "border-gold/22 bg-[linear-gradient(180deg,rgba(246,182,78,0.1),rgba(255,255,255,0.025))] hover:border-gold/30"
+            : "border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.04),rgba(255,255,255,0.02))] hover:border-white/18 hover:bg-white/[0.07]"
       }`}
     >
-      <div className="grid gap-4 xl:grid-cols-[1.25fr_1.15fr_0.9fr_148px]">
-        <button type="button" onClick={onInspect} className="text-left">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="text-lg font-semibold text-white">{entry.profile.name}</div>
-            <span className="rounded-full border border-aqua/25 bg-aqua/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-aqua">
-              Tier {resolvedStats.tier}
-            </span>
-            {pinned ? (
-              <span className="rounded-full border border-gold/25 bg-gold/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-gold">
-                Pinned
-              </span>
-            ) : null}
-          </div>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-slate-300">{entry.profile.summary}</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Tag label={`Carry ${entry.profile.coreCarry}`} tone="aqua" />
-            {entry.profile.frontlineAnchor ? (
-              <Tag label={`Front ${entry.profile.frontlineAnchor}`} tone="gold" />
-            ) : null}
-            {entry.profile.keyTraits.slice(0, 3).map((trait) => (
-              <Tag key={trait} label={trait} tone="slate" />
-            ))}
+      <div
+        className={`pointer-events-none absolute inset-y-4 left-0 w-[2px] rounded-full ${
+          selected ? "bg-aqua/70" : pinned ? "bg-gold/55" : "bg-white/8"
+        }`}
+      />
+
+      <div className="grid gap-4 xl:grid-cols-[258px_minmax(0,1fr)_320px_132px] xl:items-center">
+        <button type="button" onClick={onInspect} className="min-w-0 text-left">
+          <div className="flex items-start gap-3">
+            <div
+              className={`flex h-[4.25rem] w-[4.25rem] shrink-0 items-center justify-center rounded-[1.2rem] border text-[1.65rem] font-semibold ${getTierBadgeClass(
+                resolvedStats.tier
+              )}`}
+            >
+              {resolvedStats.tier}
+            </div>
+
+            <div className="shrink-0 pt-1">
+              <ChampionPortrait unit={presentation.carry} size="md" />
+            </div>
+
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <div className="truncate text-lg font-semibold text-white">{entry.profile.name}</div>
+                {pinned ? (
+                  <span className="rounded-full border border-gold/25 bg-gold/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-gold">
+                    Pinned
+                  </span>
+                ) : null}
+              </div>
+
+              <div className="mt-2 flex flex-wrap gap-2">
+                {presentation.identityTags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded-full border border-white/10 bg-black/20 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-200"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
+
+              <div className="mt-3 text-sm font-medium text-slate-200">
+                {entry.profile.coreCarry}
+                {entry.profile.frontlineAnchor ? ` • ${entry.profile.frontlineAnchor}` : ""}
+              </div>
+              <div className="mt-1 text-xs text-slate-400">{entry.profile.summary}</div>
+            </div>
           </div>
         </button>
 
-        <button type="button" onClick={onInspect} className="text-left">
-          <div className="text-[10px] uppercase tracking-[0.2em] text-mist">Lineup summary</div>
-          <div className="mt-3 grid gap-2">
-            <LineItem label="Primary" value={entry.profile.coreCarry} />
-            <LineItem label="Frontline" value={entry.profile.frontlineAnchor ?? "Flexible"} />
-            <LineItem
-              label="Support"
-              value={entry.profile.supportingUnits.slice(0, 3).join(" / ") || "Open flex slots"}
+        <button type="button" onClick={onInspect} className="min-w-0 text-left">
+          <div className="flex flex-wrap gap-2">
+            {presentation.traitHighlights.slice(0, 4).map((trait) => (
+              <TraitBadge key={trait.name} trait={trait} compact />
+            ))}
+          </div>
+
+          <div className="mt-3">
+            <ChampionPortraitStrip units={presentation.lineup} size="sm" />
+          </div>
+
+          <div className="mt-3 grid gap-3 2xl:grid-cols-2">
+            <ChampionItemLoadout loadout={presentation.carryLoadout} compact />
+            <ChampionItemLoadout loadout={presentation.frontlineLoadout ?? presentation.flexLoadout} compact />
+          </div>
+        </button>
+
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-2">
+            <StatMetric label="Fit" value={`${fitPercent}%`} accent="aqua" compact />
+            <StatMetric
+              label={resolvedStats.source === "real" ? "Avg" : "Est Avg"}
+              value={`${resolvedStats.avgPlacement}`}
+              compact
             />
+            <StatMetric label="Top 4" value={`${resolvedStats.top4Rate}%`} accent="aqua" compact />
+            <StatMetric label="Win" value={`${resolvedStats.winRate}%`} accent="gold" compact />
+            <StatMetric label="Pick" value={`${resolvedStats.playRate}%`} compact />
+            <StatMetric label="Contest" value={resolvedStats.contest} accent="ember" compact />
           </div>
-        </button>
 
-        <button type="button" onClick={onInspect} className="text-left">
-          <div className="text-[10px] uppercase tracking-[0.2em] text-mist">
-            {resolvedStats.source === "real" ? "Live readout" : "Projected readout"}
-          </div>
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            <Metric label="Fit" value={`${fitPercent}%`} tone="aqua" />
-            <Metric label={resolvedStats.source === "real" ? "Avg" : "Est Avg"} value={`${resolvedStats.avgPlacement}`} />
-            <Metric label={resolvedStats.source === "real" ? "Top4" : "Est Top4"} value={`${resolvedStats.top4Rate}%`} tone="aqua" />
-            <Metric label={resolvedStats.source === "real" ? "Win" : "Est Win"} value={`${resolvedStats.winRate}%`} tone="gold" />
-            <Metric label={resolvedStats.source === "real" ? "Play" : "Est Play"} value={`${resolvedStats.playRate}%`} />
-            <Metric label="Contest" value={resolvedStats.contest} tone="ember" />
-          </div>
-        </button>
-
-        <div className="flex flex-col justify-between gap-3">
-          <div className="space-y-2">
-            {[`Diff ${resolvedStats.difficulty}`, `Stable ${resolvedStats.stability}`, ...entry.tags].slice(0, 3).map((tag) => (
-              <Tag key={tag} label={tag} tone="slate" compact />
+          <div className="flex flex-wrap gap-2">
+            {presentation.stateTags.map((tag, index) => (
+              <span
+                key={tag}
+                className={`rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] ${
+                  index === 0 ? getToneChipClass("aqua") : getToneChipClass("slate")
+                }`}
+              >
+                {tag}
+              </span>
             ))}
+          </div>
+        </div>
+
+        <div className="flex h-full flex-col justify-between gap-3">
+          <div className="space-y-2">
+            <div
+              className={`rounded-[1rem] border px-3 py-2 text-center text-[10px] font-semibold uppercase tracking-[0.18em] ${
+                resolvedStats.source === "real"
+                  ? "border-aqua/20 bg-aqua/10 text-aqua"
+                  : "border-white/10 bg-white/[0.05] text-slate-200"
+              }`}
+            >
+              {resolvedStats.source === "real" ? "Live sample" : "Projected"}
+            </div>
+            <div className="rounded-[1rem] border border-white/10 bg-black/20 px-3 py-2 text-center text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-300">
+              {resolvedStats.difficulty} diff
+            </div>
           </div>
 
           <div className="grid gap-2">
             <button
               type="button"
               onClick={onInspect}
-              className="rounded-2xl border border-aqua/25 bg-aqua/10 px-3 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-aqua transition hover:bg-aqua/15"
+              className="rounded-[1rem] border border-aqua/25 bg-aqua/10 px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-aqua transition hover:bg-aqua/14"
             >
-              Open
+              Inspect
             </button>
             <button
               type="button"
               onClick={onPin}
-              className={`rounded-2xl border px-3 py-2 text-xs font-semibold uppercase tracking-[0.18em] transition ${
+              className={`rounded-[1rem] border px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.18em] transition ${
                 pinned
                   ? "border-gold/25 bg-gold/10 text-gold"
-                  : "border-white/10 bg-white/5 text-slate-200 hover:border-white/20"
+                  : "border-white/10 bg-white/[0.05] text-slate-200 hover:border-white/18"
               }`}
             >
               {pinned ? "Pinned" : "Pin"}
@@ -110,82 +177,4 @@ export function CompRowCard({
       </div>
     </div>
   );
-}
-
-function LineItem({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-2xl border border-white/10 bg-white/5 px-3 py-2">
-      <div className="text-[10px] uppercase tracking-[0.18em] text-mist">{label}</div>
-      <div className="mt-1 text-sm font-medium text-white">{value}</div>
-    </div>
-  );
-}
-
-function Metric({
-  label,
-  value,
-  tone = "slate"
-}: {
-  label: string;
-  value: string;
-  tone?: "aqua" | "gold" | "ember" | "slate";
-}) {
-  return (
-    <div className="rounded-2xl border border-white/10 bg-white/5 px-3 py-2">
-      <div className="text-[10px] uppercase tracking-[0.18em] text-mist">{label}</div>
-      <div className={`mt-1 text-sm font-semibold ${getToneTextClass(tone)}`}>{value}</div>
-    </div>
-  );
-}
-
-function Tag({
-  label,
-  tone,
-  compact = false
-}: {
-  label: string;
-  tone: "aqua" | "gold" | "ember" | "slate";
-  compact?: boolean;
-}) {
-  return (
-    <div
-      className={`rounded-full border px-3 ${compact ? "py-1 text-[11px]" : "py-1.5 text-xs"} uppercase tracking-[0.18em] ${getToneChipClass(
-        tone
-      )}`}
-    >
-      {label}
-    </div>
-  );
-}
-
-function getToneTextClass(tone: "aqua" | "gold" | "ember" | "slate") {
-  if (tone === "aqua") {
-    return "text-aqua";
-  }
-
-  if (tone === "gold") {
-    return "text-gold";
-  }
-
-  if (tone === "ember") {
-    return "text-ember";
-  }
-
-  return "text-white";
-}
-
-function getToneChipClass(tone: "aqua" | "gold" | "ember" | "slate") {
-  if (tone === "aqua") {
-    return "border-aqua/25 bg-aqua/10 text-aqua";
-  }
-
-  if (tone === "gold") {
-    return "border-gold/25 bg-gold/10 text-gold";
-  }
-
-  if (tone === "ember") {
-    return "border-ember/25 bg-ember/10 text-ember";
-  }
-
-  return "border-white/10 bg-white/5 text-slate-200";
 }

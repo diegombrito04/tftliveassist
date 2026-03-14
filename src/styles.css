@@ -4,10 +4,17 @@
 
 :root {
   color-scheme: dark;
+  --bg-canvas: #071219;
+  --bg-surface-1: rgba(255, 255, 255, 0.04);
+  --bg-surface-2: rgba(255, 255, 255, 0.07);
+  --stroke-soft: rgba(255, 255, 255, 0.1);
+  --stroke-strong: rgba(255, 255, 255, 0.18);
+  --text-muted: #8da7af;
 }
 
 html {
   background: #07141a;
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -16,9 +23,10 @@ body {
   min-height: 100vh;
   font-family: "Sora", "Avenir Next", "Segoe UI", sans-serif;
   background:
-    radial-gradient(circle at top left, rgba(74, 215, 209, 0.2), transparent 26%),
-    radial-gradient(circle at top right, rgba(246, 182, 78, 0.14), transparent 20%),
-    linear-gradient(180deg, #081219 0%, #07141a 40%, #091a20 100%);
+    radial-gradient(circle at top left, rgba(74, 215, 209, 0.2), transparent 22%),
+    radial-gradient(circle at top right, rgba(246, 182, 78, 0.14), transparent 18%),
+    radial-gradient(circle at center, rgba(255, 255, 255, 0.03), transparent 42%),
+    linear-gradient(180deg, #061017 0%, #07141a 38%, #08161d 100%);
   color: #f4fbfc;
 }
 
@@ -36,6 +44,32 @@ body::before {
 
 #root {
   min-height: 100vh;
+}
+
+::selection {
+  background: rgba(74, 215, 209, 0.24);
+  color: #f4fbfc;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+*::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(74, 215, 209, 0.35), rgba(255, 255, 255, 0.12));
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(74, 215, 209, 0.55), rgba(255, 255, 255, 0.18));
+  background-clip: padding-box;
 }
 
 textarea,

@@ -1,7 +1,17 @@
 import { useState, type ReactNode } from "react";
+import { getCompPresentation } from "../../core/companion/compPresentation";
 import { getResolvedCompStats } from "../../core/stats/resolvedCompStats";
 import type { RankedDirectionEntry } from "../../core/explorer/companionExplorer";
 import type { CompStatsSnapshot } from "../../core/types/stats";
+import { BoardPreview } from "./ui/BoardPreview";
+import { ChampionItemLoadout } from "./ui/ChampionItemLoadout";
+import { ChampionPortraitStrip } from "./ui/ChampionPortrait";
+import { CompStatsRow } from "./ui/CompStatsRow";
+import { ItemIconStrip } from "./ui/ItemIcon";
+import { StatMetric } from "./ui/StatMetric";
+import { TraitBadge } from "./ui/TraitBadge";
+import { GameAssetImage } from "./ui/GameAssetImage";
+import { getTierBadgeClass, getToneChipClass, getToneTextClass } from "./ui/visualTokens";
 
 type DetailTab = "overview" | "boards" | "items" | "transitions" | "positioning" | "augments";
 
@@ -24,7 +34,7 @@ const detailTabs: Array<{ id: DetailTab; label: string }> = [
 ];
 
 export function CompDetailPanel({
-  modeId: _modeId,
+  modeId,
   entry,
   statsSnapshot,
   pinned,
@@ -34,57 +44,72 @@ export function CompDetailPanel({
   const compact = variant === "overlay";
   const [activeTab, setActiveTab] = useState<DetailTab>("overview");
   const resolvedStats = getResolvedCompStats(entry, statsSnapshot);
+  const presentation = getCompPresentation(modeId, entry);
+  const finalBoard = presentation.boards[presentation.boards.length - 1] ?? null;
 
   return (
     <aside
-      className={`rounded-[1.6rem] border border-white/10 p-4 ${
-        compact ? "bg-[#08141a]/92" : "bg-black/25 xl:sticky xl:top-4"
+      className={`rounded-[1.75rem] border border-white/10 ${
+        compact ? "bg-[#08141a]/92 p-4" : "bg-[linear-gradient(180deg,rgba(255,255,255,0.035),rgba(255,255,255,0.02))] p-5 xl:sticky xl:top-4"
       }`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <div className="text-[10px] uppercase tracking-[0.2em] text-aqua">
-            {compact ? "Pinned line" : "Comp inspector"}
+      <div className="rounded-[1.45rem] border border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.04),rgba(255,255,255,0.02))] p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex items-center gap-3">
+              <div
+                className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-[1rem] border text-xl font-semibold ${getTierBadgeClass(
+                  resolvedStats.tier
+                )}`}
+              >
+                {resolvedStats.tier}
+              </div>
+              <div className="min-w-0">
+                <div className="text-[10px] uppercase tracking-[0.22em] text-aqua">
+                  {compact ? "Pinned comp" : "Comp inspector"}
+                </div>
+                <h3 className="mt-1 truncate text-2xl font-semibold text-white">{entry.profile.name}</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-300">{entry.profile.summary}</p>
+              </div>
+            </div>
           </div>
-          <h3 className="mt-2 text-2xl font-semibold text-white">{entry.profile.name}</h3>
-          <p className="mt-2 text-sm leading-6 text-slate-300">{entry.profile.summary}</p>
+
+          <button
+            type="button"
+            onClick={onPin}
+            className={`rounded-[1rem] border px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] ${
+              pinned ? "border-gold/25 bg-gold/10 text-gold" : "border-white/10 bg-black/20 text-slate-200"
+            }`}
+          >
+            {pinned ? "Pinned" : "Pin"}
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={onPin}
-          className={`rounded-2xl border px-3 py-2 text-xs font-semibold uppercase tracking-[0.18em] transition ${
-            pinned
-              ? "border-gold/25 bg-gold/10 text-gold"
-              : "border-white/10 bg-white/5 text-slate-200 hover:border-white/20"
-          }`}
-        >
-          {pinned ? "Pinned" : "Pin"}
-        </button>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {presentation.traitHighlights.map((trait) => (
+            <TraitBadge key={trait.name} trait={trait} compact />
+          ))}
+        </div>
+
+        <div className="mt-4">
+          <CompStatsRow stats={resolvedStats} compact={compact} />
+        </div>
+
+        <div className={`mt-4 grid gap-3 ${compact ? "grid-cols-2" : "sm:grid-cols-4"}`}>
+          <StatMetric label="Difficulty" value={resolvedStats.difficulty} accent="gold" compact />
+          <StatMetric label="Stability" value={resolvedStats.stability} accent="aqua" compact />
+          <StatMetric label="Contest" value={resolvedStats.contest} accent="ember" compact />
+          <StatMetric label="Target" value={`Lvl ${entry.profile.targetLevel}`} compact />
+        </div>
       </div>
 
-      <div className={`mt-4 grid gap-2 ${compact ? "grid-cols-2" : "sm:grid-cols-2"}`}>
-        <Metric label="Fit score" value={`${entry.score}`} tone="aqua" />
-        <Metric label="Tier" value={resolvedStats.tier} tone="aqua" />
-        <Metric label={resolvedStats.source === "real" ? "Avg" : "Est Avg"} value={`${resolvedStats.avgPlacement}`} />
-        <Metric label={resolvedStats.source === "real" ? "Top4" : "Est Top4"} value={`${resolvedStats.top4Rate}%`} tone="gold" />
-      </div>
-
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Tag label={entry.profile.coreCarry} tone="aqua" />
-        {entry.profile.frontlineAnchor ? <Tag label={entry.profile.frontlineAnchor} tone="gold" /> : null}
-        {entry.profile.keyTraits.map((trait) => (
-          <Tag key={trait} label={trait} tone="slate" />
-        ))}
-      </div>
-
-      <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-white/5 p-1 sm:grid-cols-3">
+      <div className="mt-4 grid grid-cols-2 gap-2 rounded-[1.15rem] border border-white/10 bg-black/20 p-1 sm:grid-cols-3">
         {detailTabs.map((tab) => (
           <button
             key={tab.id}
             type="button"
             onClick={() => setActiveTab(tab.id)}
-            className={`rounded-xl px-2 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] transition ${
+            className={`rounded-[0.95rem] px-3 py-2.5 text-[11px] font-semibold uppercase tracking-[0.16em] transition ${
               activeTab === tab.id ? "bg-aqua/10 text-aqua" : "text-mist hover:text-white"
             }`}
           >
@@ -94,298 +119,198 @@ export function CompDetailPanel({
       </div>
 
       {activeTab === "overview" ? (
-        <div className="mt-4 space-y-3">
-          <SectionCard label="Core shell">
-            <ListRow label="Primary carry" value={entry.profile.coreCarry} />
-            <ListRow label="Frontline anchor" value={entry.profile.frontlineAnchor ?? "Flexible frontline"} />
-            <ListRow
-              label="Support package"
-              value={entry.profile.supportingUnits.slice(0, 4).join(" / ") || "Open flex backline"}
-            />
-          </SectionCard>
+        <div className="mt-4 space-y-4">
+          {finalBoard ? <BoardPreview label="Final board" units={finalBoard.units} note={finalBoard.note} /> : null}
 
-          <SectionCard label={resolvedStats.source === "real" ? "Live readout" : "Projected readout"}>
-            <div className="grid gap-2 sm:grid-cols-2">
-              <Metric label={resolvedStats.source === "real" ? "Win" : "Est Win"} value={`${resolvedStats.winRate}%`} tone="aqua" />
-              <Metric label={resolvedStats.source === "real" ? "Play" : "Est Play"} value={`${resolvedStats.playRate}%`} />
-              <Metric label="Difficulty" value={resolvedStats.difficulty} tone="gold" />
-              <Metric label="Contest" value={resolvedStats.contest} tone="ember" />
-              <Metric label="Stability" value={resolvedStats.stability} tone="aqua" />
-              <Metric label="Target" value={`Lvl ${entry.profile.targetLevel}`} />
-            </div>
-          </SectionCard>
+          <div className={`grid gap-3 ${compact ? "grid-cols-1" : "xl:grid-cols-2"}`}>
+            <ChampionItemLoadout loadout={presentation.carryLoadout} />
+            <ChampionItemLoadout loadout={presentation.frontlineLoadout ?? presentation.flexLoadout} />
+          </div>
 
-          <SectionCard label="Strengths">
-            <div className="space-y-2">
-              {entry.intel.strengths.map((note) => (
-                <div key={note} className="rounded-2xl border border-white/10 bg-white/5 px-3 py-3 text-sm text-slate-200">
-                  {note}
-                </div>
-              ))}
-            </div>
-          </SectionCard>
+          <SectionBlock label="Quick start">
+            <ChampionPortraitStrip units={presentation.quickStart} size="sm" showLabels />
+          </SectionBlock>
 
-          <SectionCard label="Weak points">
-            <div className="space-y-2">
-              {[...entry.intel.weaknesses, ...entry.intel.riskNotes].slice(0, 4).map((note) => (
-                <div key={note} className="rounded-2xl border border-white/10 bg-white/5 px-3 py-3 text-sm text-slate-200">
-                  {note}
-                </div>
-              ))}
+          <SectionBlock label="Strengths">
+            <NoteList items={entry.intel.strengths} tone="aqua" />
+          </SectionBlock>
+
+          <SectionBlock label="Weaknesses">
+            <NoteList items={entry.intel.weaknesses} tone="ember" />
+          </SectionBlock>
+
+          <SectionBlock label="Assistant-ready context">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <StatMetric label="Board continuity" value={resolvedStats.stability} accent="aqua" compact />
+              <StatMetric label="Pivot risk" value={resolvedStats.contest} accent="ember" compact />
+              <StatMetric label="Item pull" value={entry.profile.itemBias.toUpperCase()} accent="gold" compact />
+              <StatMetric label="Cap timing" value={`Lvl ${entry.profile.targetLevel}`} compact />
             </div>
-          </SectionCard>
+          </SectionBlock>
         </div>
       ) : null}
 
       {activeTab === "boards" ? (
-        <div className="mt-4 space-y-3">
-          {entry.intel.boards.map((board) => (
-            <SectionCard key={board.label} label={board.label}>
-              <div className="grid gap-3">
-                <div className="flex flex-wrap gap-2">
-                  {board.units.map((unit) => (
-                    <Tag key={unit} label={unit} tone="slate" />
-                  ))}
-                </div>
-                <p className="text-sm leading-6 text-slate-300">{board.note}</p>
-              </div>
-            </SectionCard>
+        <div className="mt-4 space-y-4">
+          {presentation.boards.map((board) => (
+            <BoardPreview key={board.label} label={board.label} units={board.units} note={board.note} />
           ))}
 
-          <SectionCard label="Priority units">
-            <div className="space-y-2">
-              {entry.intel.unitPriority.map((unitName) => (
-                <MiniLibraryCard
-                  key={unitName}
-                  title={unitName}
-                  description="Priority board unit for the current shell."
-                  metadata={["Unit priority", entry.profile.tempo, entry.profile.keyTraits[0] ?? "Flex"]}
-                />
-              ))}
-            </div>
-          </SectionCard>
+          <SectionBlock label="Priority units">
+            <ChampionPortraitStrip units={presentation.unitPriority} size="sm" showLabels />
+          </SectionBlock>
         </div>
       ) : null}
 
       {activeTab === "items" ? (
-        <div className="mt-4 space-y-3">
-          <SectionCard label="Carry priority">
-            <div className="space-y-2">
-              {entry.intel.itemPriority.core.map((itemName) => (
-                <MiniLibraryCard
-                  key={itemName}
-                  title={itemName}
-                  description={`Core item path for ${entry.profile.coreCarry}.`}
-                  metadata={["Core item", entry.profile.itemBias.toUpperCase()]}
-                />
-              ))}
-            </div>
-          </SectionCard>
+        <div className="mt-4 space-y-4">
+          <div className={`grid gap-3 ${compact ? "grid-cols-1" : "xl:grid-cols-2"}`}>
+            <ChampionItemLoadout loadout={presentation.carryLoadout} />
+            <ChampionItemLoadout loadout={presentation.frontlineLoadout} />
+            {presentation.flexLoadout ? <ChampionItemLoadout loadout={presentation.flexLoadout} /> : null}
+          </div>
 
-          <SectionCard label="Flexible components">
-            <div className="space-y-2">
-              {entry.intel.itemPriority.flex.map((itemName) => (
-                <MiniLibraryCard
-                  key={itemName}
-                  title={itemName}
-                  description="Flexible component that keeps the line open before the final slam."
-                  metadata={["Flex item", "Transition"]}
-                />
-              ))}
-            </div>
-          </SectionCard>
+          <SectionBlock label="Flexible component path">
+            {presentation.flexItems.length > 0 ? (
+              <ItemIconStrip items={presentation.flexItems} size="md" />
+            ) : (
+              <EmptyText text="No flexible path mapped for this line yet." />
+            )}
+          </SectionBlock>
 
-          <SectionCard label="Utility and pivot tools">
-            <div className="space-y-2">
-              {entry.intel.itemPriority.utility.map((itemName) => (
-                <MiniLibraryCard
-                  key={itemName}
-                  title={itemName}
-                  description="Utility item that helps cap the board or smooth a pivot."
-                  metadata={["Utility", "Cap board"]}
-                />
-              ))}
-            </div>
-          </SectionCard>
+          <SectionBlock label="Utility and cap tools">
+            {presentation.utilityItems.length > 0 ? (
+              <ItemIconStrip items={presentation.utilityItems} size="md" />
+            ) : (
+              <EmptyText text="No utility tools mapped for this line yet." />
+            )}
+          </SectionBlock>
         </div>
       ) : null}
 
       {activeTab === "transitions" ? (
-        <div className="mt-4 space-y-3">
-          <SectionCard label="Quick start">
-            <div className="flex flex-wrap gap-2">
-              {entry.intel.quickStart.map((unit) => (
-                <Tag key={unit} label={unit} tone="gold" compact />
-              ))}
-            </div>
-          </SectionCard>
+        <div className="mt-4 space-y-4">
+          <SectionBlock label="Quick opener">
+            <ChampionPortraitStrip units={presentation.quickStart} size="sm" showLabels />
+          </SectionBlock>
 
-          {entry.intel.transitions.map((phase) => (
-            <SectionCard key={phase.label} label={phase.label}>
-              <div className="flex flex-wrap gap-2">
-                {phase.units.map((unit) => (
-                  <Tag key={unit} label={unit} tone="slate" compact />
-                ))}
-              </div>
-              <p className="mt-3 text-sm leading-6 text-slate-300">{phase.note}</p>
-            </SectionCard>
+          {presentation.transitions.map((phase) => (
+            <BoardPreview key={phase.label} label={phase.label} units={phase.units} note={phase.note} compact />
           ))}
+
+          <SectionBlock label="Contextual notes">
+            <NoteList items={presentation.contextualNotes} tone="gold" />
+          </SectionBlock>
         </div>
       ) : null}
 
       {activeTab === "positioning" ? (
-        <div className="mt-4 space-y-3">
-          {entry.intel.positioning.map((positioningCard) => (
-            <SectionCard key={positioningCard.label} label={positioningCard.label}>
-              <p className="text-sm leading-6 text-slate-200">{positioningCard.note}</p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {positioningCard.units.map((unit) => (
-                  <Tag key={unit} label={unit} tone={positioningCard.tone} compact />
-                ))}
+        <div className="mt-4 space-y-4">
+          {presentation.positioning.map((tip) => (
+            <SectionBlock key={tip.label} label={tip.label}>
+              <div className="space-y-3">
+                <p className="text-sm leading-6 text-slate-200">{tip.note}</p>
+                <ChampionPortraitStrip units={tip.units} size="sm" showLabels />
+                <div
+                  className={`inline-flex rounded-full border px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] ${getToneChipClass(
+                    tip.tone
+                  )}`}
+                >
+                  {tip.label}
+                </div>
               </div>
-            </SectionCard>
+            </SectionBlock>
           ))}
         </div>
       ) : null}
 
       {activeTab === "augments" ? (
-        <div className="mt-4 space-y-3">
-          <SectionCard label="Priority augments">
-            <div className="space-y-2">
-              {entry.intel.augmentPriority.priority.map((augmentName) => (
-                <MiniLibraryCard
-                  key={augmentName}
-                  title={augmentName}
-                  description="High fit augment for the current shell."
-                  metadata={["Priority augment", entry.profile.keyTraits[0] ?? "Flex"]}
-                />
-              ))}
-            </div>
-          </SectionCard>
+        <div className="mt-4 space-y-4">
+          <SectionBlock label="Priority augments">
+            <AugmentGrid names={presentation.priorityAugments} />
+          </SectionBlock>
 
-          <SectionCard label="Situational hits">
-            <div className="space-y-2">
-              {entry.intel.augmentPriority.situational.map((augmentName) => (
-                <MiniLibraryCard
-                  key={augmentName}
-                  title={augmentName}
-                  description="Useful when the lobby state or item path pushes you toward this line."
-                  metadata={["Situational", "Conditional fit"]}
-                />
-              ))}
-            </div>
-          </SectionCard>
+          <SectionBlock label="Situational augments">
+            <AugmentGrid names={presentation.situationalAugments} />
+          </SectionBlock>
+
+          <SectionBlock label="Risk notes">
+            <NoteList items={entry.intel.riskNotes} tone="ember" />
+          </SectionBlock>
         </div>
       ) : null}
     </aside>
   );
 }
 
-function SectionCard({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="rounded-[1.35rem] border border-white/10 bg-white/5 p-4">
-      <div className="text-[10px] uppercase tracking-[0.18em] text-mist">{label}</div>
-      <div className="mt-3 space-y-2">{children}</div>
-    </div>
-  );
-}
-
-function ListRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-start justify-between gap-3 rounded-2xl border border-white/10 bg-black/20 px-3 py-2">
-      <div className="text-[10px] uppercase tracking-[0.16em] text-mist">{label}</div>
-      <div className="text-right text-sm font-medium text-white">{value}</div>
-    </div>
-  );
-}
-
-function MiniLibraryCard({
-  title,
-  description,
-  metadata
-}: {
-  title: string;
-  description: string;
-  metadata: string[];
-}) {
-  return (
-    <div className="rounded-2xl border border-white/10 bg-black/20 p-3">
-      <div className="text-sm font-semibold text-white">{title}</div>
-      <p className="mt-2 line-clamp-3 text-xs leading-5 text-slate-300">{description}</p>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {metadata.map((tag) => (
-          <Tag key={tag} label={tag} tone="slate" compact />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function Metric({
+function SectionBlock({
   label,
-  value,
-  tone = "slate"
+  children
 }: {
   label: string;
-  value: string;
-  tone?: "aqua" | "gold" | "ember" | "slate";
+  children: ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/5 px-3 py-2">
+    <div className="rounded-[1.3rem] border border-white/10 bg-white/[0.05] p-4">
       <div className="text-[10px] uppercase tracking-[0.18em] text-mist">{label}</div>
-      <div className={`mt-1 text-sm font-semibold ${getToneTextClass(tone)}`}>{value}</div>
+      <div className="mt-3">{children}</div>
     </div>
   );
 }
 
-function Tag({
-  label,
-  tone,
-  compact = false
+function NoteList({
+  items,
+  tone
 }: {
-  label: string;
-  tone: "aqua" | "gold" | "ember" | "slate";
-  compact?: boolean;
+  items: string[];
+  tone: "aqua" | "gold" | "ember";
 }) {
   return (
-    <div
-      className={`rounded-full border px-3 ${compact ? "py-1 text-[11px]" : "py-1.5 text-xs"} uppercase tracking-[0.18em] ${getToneChipClass(
-        tone
-      )}`}
-    >
-      {label}
+    <div className="space-y-2">
+      {(items.length > 0 ? items : ["No notes mapped yet."]).map((item) => (
+        <div key={item} className="rounded-[1rem] border border-white/10 bg-black/20 px-3 py-3 text-sm text-slate-200">
+          <span className={`font-semibold ${getToneTextClass(tone)}`}>+ </span>
+          {item}
+        </div>
+      ))}
     </div>
   );
 }
 
-function getToneTextClass(tone: "aqua" | "gold" | "ember" | "slate") {
-  if (tone === "aqua") {
-    return "text-aqua";
+function AugmentGrid({
+  names
+}: {
+  names: Array<{ apiName: string; name: string; description: string; icon: string | null }>;
+}) {
+  if (names.length === 0) {
+    return <EmptyText text="No augments mapped for this line yet." />;
   }
 
-  if (tone === "gold") {
-    return "text-gold";
-  }
-
-  if (tone === "ember") {
-    return "text-ember";
-  }
-
-  return "text-white";
+  return (
+    <div className="grid gap-3">
+      {names.map((augment) => (
+        <div key={augment.apiName} className="rounded-[1rem] border border-white/10 bg-black/20 p-3">
+          <div className="flex items-start gap-3">
+            <div className="h-11 w-11 overflow-hidden rounded-[0.95rem] border border-white/10 bg-white/[0.05]">
+              <GameAssetImage
+                assetPath={augment.icon}
+                alt={augment.name}
+                fallbackLabel={augment.name}
+                className="h-full w-full"
+                imageClassName="h-full w-full object-cover"
+              />
+            </div>
+            <div className="min-w-0">
+              <div className="text-sm font-semibold text-white">{augment.name}</div>
+              <p className="mt-1 text-xs leading-5 text-slate-300">{augment.description}</p>
+            </div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
-function getToneChipClass(tone: "aqua" | "gold" | "ember" | "slate") {
-  if (tone === "aqua") {
-    return "border-aqua/25 bg-aqua/10 text-aqua";
-  }
-
-  if (tone === "gold") {
-    return "border-gold/25 bg-gold/10 text-gold";
-  }
-
-  if (tone === "ember") {
-    return "border-ember/25 bg-ember/10 text-ember";
-  }
-
-  return "border-white/10 bg-white/5 text-slate-200";
+function EmptyText({ text }: { text: string }) {
+  return <div className="rounded-[1rem] border border-dashed border-white/12 bg-black/20 px-3 py-4 text-sm text-slate-300">{text}</div>;
 }

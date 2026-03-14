@@ -1,11 +1,17 @@
 import { useMemo, useState } from "react";
+import { getCompPresentation } from "../../core/companion/compPresentation";
 import { getModeById } from "../../core/catalog/tftCatalogQueries";
-import { getRankedDirectionEntries } from "../../core/explorer/companionExplorer";
+import { getRankedDirectionEntries, type RankedDirectionEntry } from "../../core/explorer/companionExplorer";
 import { getResolvedCompStats } from "../../core/stats/resolvedCompStats";
 import type { LiveStatusSnapshot } from "../../core/types/liveStatus";
 import type { DecisionSnapshot, GameState, RecommendationViewModel } from "../../core/types/game";
 import type { CompStatsSnapshot } from "../../core/types/stats";
 import { CompDetailPanel } from "../companion/CompDetailPanel";
+import { BoardPreview } from "../companion/ui/BoardPreview";
+import { PinnedCompCard } from "../companion/ui/PinnedCompCard";
+import { StatMetric } from "../companion/ui/StatMetric";
+import { TraitBadge } from "../companion/ui/TraitBadge";
+import { getTierBadgeClass, getToneChipClass, getToneTextClass } from "../companion/ui/visualTokens";
 import { usePinnedComp } from "../companion/usePinnedComp";
 import type { DisplayPreferences } from "../display/useDisplayPreferences";
 import { QuickDecisionPanel } from "../recommendations/QuickDecisionPanel";
@@ -44,10 +50,10 @@ export function OverlayCommandDeck({
     compEntries[0] ??
     null;
   const hasPinnedComp = Boolean(pinnedComp && pinnedCompId === pinnedComp.profile.id);
-  const secondary = recommendation.alternatives[0];
+  const secondaryEntry = compEntries.find((entry) => entry.profile.id === recommendation.alternatives[0]?.profile.id) ?? null;
 
   return (
-    <main className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(74,215,209,0.18),transparent_24%),radial-gradient(circle_at_top_right,rgba(246,182,78,0.12),transparent_18%),linear-gradient(180deg,rgba(5,13,17,0.92),rgba(6,16,22,0.98))] px-4 py-4">
+    <main className="min-h-screen bg-[radial-gradient(circle_at_top_left,rgba(74,215,209,0.2),transparent_24%),radial-gradient(circle_at_top_right,rgba(246,182,78,0.14),transparent_18%),linear-gradient(180deg,rgba(5,13,17,0.95),rgba(6,16,22,0.99))] px-4 py-4">
       <div
         className="mx-auto max-w-[1520px] rounded-[2rem] border border-white/10 bg-[#07141A]/88 p-4 shadow-panel backdrop-blur lg:p-5"
         style={{
@@ -62,7 +68,7 @@ export function OverlayCommandDeck({
               <div className="text-[10px] uppercase tracking-[0.22em] text-aqua">Overlay command deck</div>
               <h2 className="mt-2 text-2xl font-semibold text-white">{mode?.name ?? recommendation.context.modeName}</h2>
               <p className="mt-2 text-sm leading-6 text-slate-300">
-                Compact live guidance with a pinned line, immediate actions and a deeper expanded view when you need it.
+                Compact comp guidance with a pinned line, immediate actions and a deeper inspector when you expand.
               </p>
             </div>
 
@@ -100,7 +106,6 @@ export function OverlayCommandDeck({
                 }
               />
               <HeaderPill label="Pinned" value={pinnedComp?.profile.name ?? recommendation.hero.profile.name} />
-              <HeaderPill label="Queue" value={liveStatus.activeGame?.queueId ? `${liveStatus.activeGame.queueId}` : "Manual"} />
             </div>
 
             <div className="grid grid-cols-3 gap-2 rounded-2xl border border-white/10 bg-black/25 p-1">
@@ -125,7 +130,7 @@ export function OverlayCommandDeck({
         </header>
 
         {view === "focus" ? (
-          <div className="mt-4 grid gap-4 xl:grid-cols-[1.15fr_0.85fr]">
+          <div className="mt-4 grid gap-4 xl:grid-cols-[1.05fr_0.95fr]">
             <QuickDecisionPanel
               recommendation={recommendation}
               snapshot={snapshot}
@@ -133,18 +138,25 @@ export function OverlayCommandDeck({
               variant="focus"
             />
 
-            <section className="rounded-[1.6rem] border border-white/10 bg-black/25 p-4">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-gold">Pinned comp</div>
-              <h3 className="mt-2 text-xl font-semibold text-white">{pinnedComp?.profile.name ?? "No pinned comp"}</h3>
-              <div className="mt-4 space-y-3">
-                <OverlayList label="Next buys" items={recommendation.immediatePlan.buy.slice(0, 3)} tone="aqua" />
-                <OverlayList
-                  label="Units to hold"
-                  items={recommendation.immediatePlan.hold.slice(0, 3)}
-                  tone="gold"
+            <div className="space-y-4">
+              {pinnedComp ? (
+                <PinnedCompCard
+                  modeId={gameState.modeId}
+                  entry={pinnedComp}
+                  statsSnapshot={compStats}
+                  pinned={hasPinnedComp}
+                  onPin={() => setPinnedCompId(hasPinnedComp ? null : pinnedComp.profile.id)}
+                  variant="compact"
                 />
-              </div>
-            </section>
+              ) : null}
+              <OverlaySignalPanel
+                title="Immediate loop"
+                sections={[
+                  { label: "Next buys", items: recommendation.immediatePlan.buy.slice(0, 4), tone: "aqua" },
+                  { label: "Hold", items: recommendation.immediatePlan.hold.slice(0, 4), tone: "gold" }
+                ]}
+              />
+            </div>
           </div>
         ) : null}
 
@@ -157,73 +169,42 @@ export function OverlayCommandDeck({
               variant="compact"
             />
 
-            <div className="grid gap-4 xl:grid-cols-[1fr_0.92fr]">
-              <section className="rounded-[1.6rem] border border-white/10 bg-black/25 p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="text-[10px] uppercase tracking-[0.18em] text-gold">Pinned line</div>
-                    <h3 className="mt-2 text-xl font-semibold text-white">{pinnedComp?.profile.name ?? "No pinned comp"}</h3>
-                    <p className="mt-2 text-sm leading-6 text-slate-300">
-                      Use the compact view when you just want the target shell, carry and core support package.
-                    </p>
-                  </div>
-                  {hasPinnedComp ? (
-                    <button
-                      type="button"
-                      onClick={() => setPinnedCompId(null)}
-                      className="rounded-2xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-slate-200"
-                    >
-                      Clear pin
-                    </button>
-                  ) : pinnedComp ? (
-                    <button
-                      type="button"
-                      onClick={() => setPinnedCompId(pinnedComp.profile.id)}
-                      className="rounded-2xl border border-gold/25 bg-gold/10 px-3 py-2 text-xs font-semibold uppercase tracking-[0.18em] text-gold"
-                    >
-                      Pin current
-                    </button>
-                  ) : null}
-                </div>
+            <div className="grid gap-4 xl:grid-cols-[1.05fr_0.95fr]">
+              {pinnedComp ? (
+                <PinnedCompCard
+                  modeId={gameState.modeId}
+                  entry={pinnedComp}
+                  statsSnapshot={compStats}
+                  pinned={hasPinnedComp}
+                  onPin={() => setPinnedCompId(hasPinnedComp ? null : pinnedComp.profile.id)}
+                  variant="compact"
+                />
+              ) : null}
 
-                {pinnedComp ? (
-                  <div className="mt-4 space-y-3">
-                    <div className="flex flex-wrap gap-2">
-                      <Tag label={`Carry ${pinnedComp.profile.coreCarry}`} tone="aqua" />
-                      {pinnedComp.profile.frontlineAnchor ? (
-                        <Tag label={`Front ${pinnedComp.profile.frontlineAnchor}`} tone="gold" />
-                      ) : null}
-                      {pinnedComp.profile.keyTraits.slice(0, 3).map((trait) => (
-                        <Tag key={trait} label={trait} tone="slate" />
-                      ))}
-                    </div>
+              <div className="space-y-4">
+                <OverlaySignalPanel
+                  title="Immediate loop"
+                  sections={[
+                    { label: "Next buys", items: recommendation.immediatePlan.buy.slice(0, 4), tone: "aqua" },
+                    { label: "Sell", items: recommendation.immediatePlan.sell.slice(0, 3), tone: "ember" }
+                  ]}
+                />
 
-                    <OverlayList label="Board target" items={buildPinnedBoardSummary(pinnedComp.profile)} tone="slate" />
-                  </div>
-                ) : null}
-              </section>
-
-              <section className="rounded-[1.6rem] border border-white/10 bg-black/25 p-4">
-                <div className="text-[10px] uppercase tracking-[0.18em] text-aqua">Alternative line</div>
-                <h3 className="mt-2 text-xl font-semibold text-white">{secondary?.profile.name ?? "No secondary line"}</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-300">
-                  {secondary?.reasons[0] ?? "When the shop shifts away from your best line, keep a second route ready."}
-                </p>
-                <div className="mt-4 space-y-3">
-                  <OverlayList label="Sell pressure" items={recommendation.immediatePlan.sell.slice(0, 3)} tone="ember" />
-                  <OverlayList
-                    label="Context"
-                    items={recommendation.contextHighlights.slice(0, 3)}
-                    tone="slate"
+                {secondaryEntry ? (
+                  <OverlayDirectionMiniCard
+                    modeId={gameState.modeId}
+                    entry={secondaryEntry}
+                    statsSnapshot={compStats}
+                    eyebrow="Fallback line"
                   />
-                </div>
-              </section>
+                ) : null}
+              </div>
             </div>
           </div>
         ) : null}
 
         {view === "expanded" ? (
-          <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
+          <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_420px]">
             <div className="space-y-4">
               <QuickDecisionPanel
                 recommendation={recommendation}
@@ -233,39 +214,29 @@ export function OverlayCommandDeck({
               />
 
               <section className="rounded-[1.6rem] border border-white/10 bg-black/25 p-4">
-                <div className="text-[10px] uppercase tracking-[0.18em] text-aqua">Direction table</div>
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-[10px] uppercase tracking-[0.18em] text-aqua">Direction board</div>
+                    <div className="mt-2 text-xl font-semibold text-white">Top lines for this spot</div>
+                  </div>
+                  <div className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-200">
+                    {compStats ? "Live sample attached" : "Projected readout"}
+                  </div>
+                </div>
+
                 <div className="mt-4 grid gap-3">
-                  {[recommendation.hero, ...recommendation.alternatives].map((direction, index) => (
-                    <div key={direction.profile.id} className="rounded-[1.35rem] border border-white/10 bg-white/5 px-4 py-4">
-                      {(() => {
-                        const matchingEntry = compEntries.find((entry) => entry.profile.id === direction.profile.id);
-                        const stats = matchingEntry ? getResolvedCompStats(matchingEntry, compStats) : null;
-
-                        return (
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                          <div className="text-[10px] uppercase tracking-[0.18em] text-mist">Option {index + 1}</div>
-                          <div className="mt-2 text-lg font-semibold text-white">{direction.profile.name}</div>
-                          <div className="mt-2 flex flex-wrap gap-2">
-                            <Tag label={`Tier ${stats?.tier ?? "A"}`} tone="aqua" />
-                            <Tag label={direction.profile.coreCarry} tone="aqua" />
-                            {direction.profile.keyTraits.slice(0, 2).map((trait) => (
-                              <Tag key={trait} label={trait} tone="slate" />
-                            ))}
-                          </div>
-                        </div>
-
-                        <div className="grid gap-2 sm:grid-cols-2">
-                          <HeaderPill label="Score" value={`${direction.totalScore}`} />
-                          <HeaderPill label="Pivot" value={formatLabel(direction.pivotCost)} />
-                          <HeaderPill label={stats?.source === "real" ? "Avg" : "Est Avg"} value={`${stats?.avgPlacement ?? "--"}`} />
-                          <HeaderPill label={stats?.source === "real" ? "Top4" : "Est Top4"} value={`${stats?.top4Rate ?? "--"}%`} />
-                        </div>
-                      </div>
-                        );
-                      })()}
-                    </div>
-                  ))}
+                  {[recommendation.hero.profile.id, ...recommendation.alternatives.map((option) => option.profile.id)]
+                    .map((profileId) => compEntries.find((entry) => entry.profile.id === profileId) ?? null)
+                    .filter((entry): entry is RankedDirectionEntry => Boolean(entry))
+                    .map((entry, index) => (
+                      <OverlayDirectionMiniCard
+                        key={entry.profile.id}
+                        modeId={gameState.modeId}
+                        entry={entry}
+                        statsSnapshot={compStats}
+                        eyebrow={`Option ${index + 1}`}
+                      />
+                    ))}
                 </div>
               </section>
             </div>
@@ -287,8 +258,86 @@ export function OverlayCommandDeck({
   );
 }
 
-function buildPinnedBoardSummary(profile: RecommendationViewModel["hero"]["profile"]) {
-  return [profile.coreCarry, profile.frontlineAnchor ?? "Flexible frontline", ...profile.supportingUnits.slice(0, 4)];
+function OverlayDirectionMiniCard({
+  modeId,
+  entry,
+  statsSnapshot,
+  eyebrow
+}: {
+  modeId: string;
+  entry: RankedDirectionEntry;
+  statsSnapshot: CompStatsSnapshot | null;
+  eyebrow: string;
+}) {
+  const presentation = getCompPresentation(modeId, entry);
+  const stats = getResolvedCompStats(entry, statsSnapshot);
+  const finalBoard = presentation.boards[presentation.boards.length - 1] ?? null;
+
+  return (
+    <section className="rounded-[1.35rem] border border-white/10 bg-white/[0.05] p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-[10px] uppercase tracking-[0.18em] text-mist">{eyebrow}</div>
+          <div className="mt-2 flex items-center gap-3">
+            <div
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.9rem] border text-sm font-semibold ${getTierBadgeClass(
+                stats.tier
+              )}`}
+            >
+              {stats.tier}
+            </div>
+            <div className="min-w-0">
+              <div className="truncate text-lg font-semibold text-white">{entry.profile.name}</div>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {presentation.traitHighlights.slice(0, 3).map((trait) => (
+                  <TraitBadge key={trait.name} trait={trait} compact />
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          <StatMetric label="Avg" value={`${stats.avgPlacement}`} compact />
+          <StatMetric label="Top 4" value={`${stats.top4Rate}%`} accent="aqua" compact />
+        </div>
+      </div>
+
+      {finalBoard ? <div className="mt-4"><BoardPreview units={finalBoard.units} compact /></div> : null}
+    </section>
+  );
+}
+
+function OverlaySignalPanel({
+  title,
+  sections
+}: {
+  title: string;
+  sections: Array<{
+    label: string;
+    items: string[];
+    tone: "aqua" | "gold" | "ember";
+  }>;
+}) {
+  return (
+    <section className="rounded-[1.35rem] border border-white/10 bg-white/[0.05] p-4">
+      <div className="text-[10px] uppercase tracking-[0.18em] text-aqua">{title}</div>
+      <div className="mt-4 grid gap-3">
+        {sections.map((section) => (
+          <div key={section.label} className="rounded-[1rem] border border-white/10 bg-black/20 p-3">
+            <div className={`text-[10px] uppercase tracking-[0.18em] ${getToneTextClass(section.tone)}`}>{section.label}</div>
+            <div className="mt-3 space-y-2">
+              {(section.items.length > 0 ? section.items : ["No strong signal yet."]).map((item) => (
+                <div key={item} className="rounded-[0.9rem] border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-slate-200">
+                  {item}
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 function HeaderPill({ label, value }: { label: string; value: string }) {
@@ -298,80 +347,4 @@ function HeaderPill({ label, value }: { label: string; value: string }) {
       <div className="mt-1 text-sm font-semibold text-white">{value}</div>
     </div>
   );
-}
-
-function OverlayList({
-  label,
-  items,
-  tone
-}: {
-  label: string;
-  items: string[];
-  tone: "aqua" | "gold" | "ember" | "slate";
-}) {
-  return (
-    <div className="rounded-[1.35rem] border border-white/10 bg-white/5 p-4">
-      <div className={`text-[10px] uppercase tracking-[0.18em] ${getToneTextClass(tone)}`}>{label}</div>
-      <div className="mt-3 space-y-2">
-        {(items.length > 0 ? items : ["No strong signal yet."]).map((item) => (
-          <div key={item} className="rounded-2xl border border-white/10 bg-black/20 px-3 py-2 text-sm text-slate-200">
-            {item}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function Tag({
-  label,
-  tone
-}: {
-  label: string;
-  tone: "aqua" | "gold" | "ember" | "slate";
-}) {
-  return (
-    <div className={`rounded-full border px-3 py-1.5 text-xs uppercase tracking-[0.18em] ${getToneChipClass(tone)}`}>
-      {label}
-    </div>
-  );
-}
-
-function formatLabel(value: string) {
-  return value
-    .split("-")
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
-}
-
-function getToneTextClass(tone: "aqua" | "gold" | "ember" | "slate") {
-  if (tone === "aqua") {
-    return "text-aqua";
-  }
-
-  if (tone === "gold") {
-    return "text-gold";
-  }
-
-  if (tone === "ember") {
-    return "text-ember";
-  }
-
-  return "text-white";
-}
-
-function getToneChipClass(tone: "aqua" | "gold" | "ember" | "slate") {
-  if (tone === "aqua") {
-    return "border-aqua/25 bg-aqua/10 text-aqua";
-  }
-
-  if (tone === "gold") {
-    return "border-gold/25 bg-gold/10 text-gold";
-  }
-
-  if (tone === "ember") {
-    return "border-ember/25 bg-ember/10 text-ember";
-  }
-
-  return "border-white/10 bg-white/5 text-slate-200";
 }

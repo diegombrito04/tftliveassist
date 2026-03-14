@@ -5,7 +5,7 @@ import {
   useState,
   type ReactNode
 } from "react";
-import { getModeById } from "../../core/catalog/tftCatalogQueries";
+import { getCatalogGenerationDate, getModeById } from "../../core/catalog/tftCatalogQueries";
 import {
   getRankedAugmentEntries,
   getRankedChampionEntries,
@@ -191,6 +191,7 @@ export function CompanionWorkbench({
           .map((trait) => `${trait.name} ${trait.count}`)
           .join(" • ")
       : recommendation.context.modeName;
+  const compBrowserTimestamp = compStats?.generatedAt ?? getCatalogGenerationDate();
 
   return (
     <section className="rounded-[2rem] border border-white/10 bg-black/20 p-4 shadow-panel backdrop-blur lg:p-5">
@@ -271,61 +272,96 @@ export function CompanionWorkbench({
                 <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300">{toolbarSubtitle}</p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <HeaderPill label="Stage" value={`${gameState.stage}-${gameState.round}`} />
-                <HeaderPill label="Gold" value={`${gameState.gold}`} />
-                <HeaderPill label="HP" value={`${gameState.hp}`} />
-                {onExitOverlay ? (
-                  <button
-                    type="button"
-                    onClick={onExitOverlay}
-                    className="rounded-2xl border border-white/10 bg-black/25 px-4 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-slate-200"
-                  >
-                    Back to desktop
-                  </button>
-                ) : null}
-              </div>
+              {activeSection === "comps" ? (
+                <div className="grid min-w-[280px] gap-2 sm:grid-cols-3">
+                  <HeaderPill label="Last updated" value={formatDateStamp(compBrowserTimestamp)} />
+                  <HeaderPill label="Comps analyzed" value={`${compEntries.length}`} />
+                  <HeaderPill
+                    label="Stats source"
+                    value={compStats ? (compStats.source === "riot-ladder-sample" ? "Ladder sample" : "Personal sample") : "Projected"}
+                  />
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2">
+                  <HeaderPill label="Stage" value={`${gameState.stage}-${gameState.round}`} />
+                  <HeaderPill label="Gold" value={`${gameState.gold}`} />
+                  <HeaderPill label="HP" value={`${gameState.hp}`} />
+                  {onExitOverlay ? (
+                    <button
+                      type="button"
+                      onClick={onExitOverlay}
+                      className="rounded-2xl border border-white/10 bg-black/25 px-4 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-slate-200"
+                    >
+                      Back to desktop
+                    </button>
+                  ) : null}
+                </div>
+              )}
             </div>
 
-            <div className={`mt-4 grid gap-3 ${activeSection === "comps" ? "xl:grid-cols-[minmax(0,1fr)_180px_180px_180px]" : "xl:grid-cols-[minmax(0,1fr)_180px]"}`}>
-              <SearchField
-                value={searchQuery}
-                onChange={(value) =>
-                  startTransition(() => {
-                    setSearchQuery(value);
-                  })
-                }
-                placeholder={getSearchPlaceholder(activeSection)}
-              />
-
-              {activeSection === "comps" ? (
-                <>
+            {activeSection === "comps" ? (
+              <div className="mt-4 rounded-[1.35rem] border border-white/10 bg-black/20 p-3">
+                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[150px_160px_150px_150px_180px_180px_180px_minmax(0,1fr)]">
+                  <FilterReadout label="Queue" value={mode?.name ?? recommendation.context.modeName} />
+                  <FilterReadout label="Patch" value={mode?.setDisplayName ?? recommendation.context.setDisplayName} />
+                  <FilterReadout
+                    label="Timeframe"
+                    value={compStats ? `${compStats.sampleMatches} matches` : "Projected"}
+                  />
+                  <FilterReadout
+                    label="Rank"
+                    value={compStats ? (compStats.source === "riot-ladder-sample" ? "Ladder" : "Personal") : "Catalog"}
+                  />
                   <SelectField
-                    label="Tempo"
+                    label="Situation"
                     value={tempoFilter}
                     options={tempoOptions}
                     onChange={(value) => setTempoFilter(value as TempoFilter)}
+                    compact
                   />
                   <SelectField
                     label="Item pull"
                     value={biasFilter}
                     options={biasOptions}
                     onChange={(value) => setBiasFilter(value as BiasFilter)}
+                    compact
                   />
                   <SelectField
                     label="Sort"
                     value={sortMode}
                     options={sortOptions}
                     onChange={(value) => setSortMode(value as CompSort)}
+                    compact
                   />
-                </>
-              ) : (
+                  <SearchField
+                    value={searchQuery}
+                    onChange={(value) =>
+                      startTransition(() => {
+                        setSearchQuery(value);
+                      })
+                    }
+                    placeholder={getSearchPlaceholder(activeSection)}
+                    compact
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="mt-4 grid gap-3 xl:grid-cols-[minmax(0,1fr)_180px]">
+                <SearchField
+                  value={searchQuery}
+                  onChange={(value) =>
+                    startTransition(() => {
+                      setSearchQuery(value);
+                    })
+                  }
+                  placeholder={getSearchPlaceholder(activeSection)}
+                />
                 <InfoPill
                   label="Pinned"
                   value={pinnedComp ? pinnedComp.profile.name : recommendation.hero.profile.name}
                 />
-              )}
-            </div>
+              </div>
+            )}
           </header>
 
           {activeSection === "in-game" ? (
@@ -387,36 +423,14 @@ export function CompanionWorkbench({
           ) : null}
 
           {activeSection === "comps" ? (
-            <div className={`grid gap-4 ${compact ? "xl:grid-cols-1" : "xl:grid-cols-[minmax(0,1fr)_360px]"}`}>
+            <div className={`grid gap-4 ${compact ? "xl:grid-cols-1" : "xl:grid-cols-[minmax(0,1fr)_420px]"}`}>
               <div className="space-y-4">
-                <div className="rounded-[1.45rem] border border-white/10 bg-black/25 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <div className="text-[10px] uppercase tracking-[0.18em] text-aqua">Comp index</div>
-                      <div className="mt-2 text-lg font-semibold text-white">
-                        {filteredComps.length} comps visible for {mode?.name ?? recommendation.context.modeName}
-                      </div>
-                      <div className="mt-2 text-xs text-slate-400">
-                        {compStats
-                          ? `Live stats source: ${
-                              compStats.source === "riot-ladder-sample" ? "Riot ladder sample" : "Riot personal recent"
-                            } • ${compStats.sampleMatches} matches • ${compStats.samplePlayers} player snapshots.`
-                          : "Projected comp readouts are derived from the live set catalog and line structure until external meta telemetry is connected."}
-                      </div>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <Tag label={tempoFilter === "all" ? "All tempos" : formatLabel(tempoFilter)} tone="slate" compact />
-                      <Tag label={biasFilter === "all" ? "All item pulls" : biasFilter.toUpperCase()} tone="slate" compact />
-                      <Tag label={formatLabel(sortMode)} tone="aqua" compact />
-                    </div>
-                  </div>
-                </div>
-
                 <div className="space-y-3">
                   {filteredComps.length > 0 ? (
                     filteredComps.map((entry) => (
                       <CompRowCard
                         key={entry.profile.id}
+                        modeId={gameState.modeId}
                         entry={entry}
                         resolvedStats={getResolvedCompStats(entry, compStats)}
                         fitPercent={Math.max(32, Math.round((entry.score / maxCompScore) * 100))}
@@ -542,14 +556,16 @@ function WorkbenchCard({
 function SearchField({
   value,
   onChange,
-  placeholder
+  placeholder,
+  compact = false
 }: {
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
+  compact?: boolean;
 }) {
   return (
-    <label className="block rounded-2xl border border-white/10 bg-black/25 px-4 py-3">
+    <label className={`block rounded-2xl border border-white/10 bg-black/25 ${compact ? "px-3 py-2.5" : "px-4 py-3"}`}>
       <div className="text-[10px] uppercase tracking-[0.18em] text-mist">Search</div>
       <input
         className="mt-2 w-full bg-transparent text-sm text-white outline-none placeholder:text-slate-500"
@@ -565,15 +581,17 @@ function SelectField({
   label,
   value,
   options,
-  onChange
+  onChange,
+  compact = false
 }: {
   label: string;
   value: string;
   options: Array<{ value: string; label: string }>;
   onChange: (value: string) => void;
+  compact?: boolean;
 }) {
   return (
-    <label className="block rounded-2xl border border-white/10 bg-black/25 px-4 py-3">
+    <label className={`block rounded-2xl border border-white/10 bg-black/25 ${compact ? "px-3 py-2.5" : "px-4 py-3"}`}>
       <div className="text-[10px] uppercase tracking-[0.18em] text-mist">{label}</div>
       <select
         className="mt-2 w-full bg-transparent text-sm text-white outline-none"
@@ -587,6 +605,15 @@ function SelectField({
         ))}
       </select>
     </label>
+  );
+}
+
+function FilterReadout({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl border border-white/10 bg-black/25 px-3 py-2.5">
+      <div className="text-[10px] uppercase tracking-[0.18em] text-mist">{label}</div>
+      <div className="mt-2 truncate text-sm font-semibold text-white">{value}</div>
+    </div>
   );
 }
 
@@ -764,6 +791,21 @@ function getToolbarSubtitle(section: WorkspaceSection, setLabel: string) {
   }
 
   return "Units are organized as a practical roster explorer instead of a raw data dump.";
+}
+
+function formatDateStamp(value: string) {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Unknown";
+  }
+
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit"
+  }).format(date);
 }
 
 function getSearchPlaceholder(section: WorkspaceSection) {
