@@ -8,12 +8,15 @@ import type { DecisionSnapshot, GameState, RecommendationViewModel } from "../..
 import type { CompStatsSnapshot } from "../../core/types/stats";
 import { CompDetailPanel } from "../companion/CompDetailPanel";
 import { BoardPreview } from "../companion/ui/BoardPreview";
-import { PinnedCompCard } from "../companion/ui/PinnedCompCard";
 import { StatMetric } from "../companion/ui/StatMetric";
 import { TraitBadge } from "../companion/ui/TraitBadge";
-import { getTierBadgeClass, getToneChipClass, getToneTextClass } from "../companion/ui/visualTokens";
+import { TierBadge } from "../companion/ui/TierBadge";
+import { getToneTextClass } from "../companion/ui/visualTokens";
 import { usePinnedComp } from "../companion/usePinnedComp";
 import type { DisplayPreferences } from "../display/useDisplayPreferences";
+import { OverlayActionBanner } from "./OverlayActionBanner";
+import { OverlayBuysStrip } from "./OverlayBuysStrip";
+import { PinnedCompOverlayCard } from "./PinnedCompOverlayCard";
 import { QuickDecisionPanel } from "../recommendations/QuickDecisionPanel";
 
 type OverlayView = "compact" | "expanded" | "focus";
@@ -140,21 +143,19 @@ export function OverlayCommandDeck({
 
             <div className="space-y-4">
               {pinnedComp ? (
-                <PinnedCompCard
+                <PinnedCompOverlayCard
                   modeId={gameState.modeId}
                   entry={pinnedComp}
                   statsSnapshot={compStats}
                   pinned={hasPinnedComp}
                   onPin={() => setPinnedCompId(hasPinnedComp ? null : pinnedComp.profile.id)}
-                  variant="compact"
                 />
               ) : null}
-              <OverlaySignalPanel
-                title="Immediate loop"
-                sections={[
-                  { label: "Next buys", items: recommendation.immediatePlan.buy.slice(0, 4), tone: "aqua" },
-                  { label: "Hold", items: recommendation.immediatePlan.hold.slice(0, 4), tone: "gold" }
-                ]}
+              <OverlayBuysStrip label="Immediate buys" units={recommendation.immediatePlan.buy.slice(0, 4)} />
+              <OverlayActionBanner
+                label={recommendation.nextAction.label}
+                detail={recommendation.nextAction.detail}
+                confidence={recommendation.hero.confidence}
               />
             </div>
           </div>
@@ -171,23 +172,22 @@ export function OverlayCommandDeck({
 
             <div className="grid gap-4 xl:grid-cols-[1.05fr_0.95fr]">
               {pinnedComp ? (
-                <PinnedCompCard
+                <PinnedCompOverlayCard
                   modeId={gameState.modeId}
                   entry={pinnedComp}
                   statsSnapshot={compStats}
                   pinned={hasPinnedComp}
                   onPin={() => setPinnedCompId(hasPinnedComp ? null : pinnedComp.profile.id)}
-                  variant="compact"
                 />
               ) : null}
 
               <div className="space-y-4">
-                <OverlaySignalPanel
-                  title="Immediate loop"
-                  sections={[
-                    { label: "Next buys", items: recommendation.immediatePlan.buy.slice(0, 4), tone: "aqua" },
-                    { label: "Sell", items: recommendation.immediatePlan.sell.slice(0, 3), tone: "ember" }
-                  ]}
+                <OverlayBuysStrip label="Immediate buys" units={recommendation.immediatePlan.buy.slice(0, 4)} />
+                <OverlayBuysStrip label="Hold" units={recommendation.immediatePlan.hold.slice(0, 3)} />
+                <OverlayActionBanner
+                  label={recommendation.nextAction.label}
+                  detail={recommendation.nextAction.detail}
+                  confidence={recommendation.hero.confidence}
                 />
 
                 {secondaryEntry ? (
@@ -279,13 +279,7 @@ function OverlayDirectionMiniCard({
         <div className="min-w-0">
           <div className="text-[10px] uppercase tracking-[0.18em] text-mist">{eyebrow}</div>
           <div className="mt-2 flex items-center gap-3">
-            <div
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[0.9rem] border text-sm font-semibold ${getTierBadgeClass(
-                stats.tier
-              )}`}
-            >
-              {stats.tier}
-            </div>
+            <TierBadge tier={stats.tier} size="sm" />
             <div className="min-w-0">
               <div className="truncate text-lg font-semibold text-white">{entry.profile.name}</div>
               <div className="mt-2 flex flex-wrap gap-2">
@@ -304,38 +298,6 @@ function OverlayDirectionMiniCard({
       </div>
 
       {finalBoard ? <div className="mt-4"><BoardPreview units={finalBoard.units} compact /></div> : null}
-    </section>
-  );
-}
-
-function OverlaySignalPanel({
-  title,
-  sections
-}: {
-  title: string;
-  sections: Array<{
-    label: string;
-    items: string[];
-    tone: "aqua" | "gold" | "ember";
-  }>;
-}) {
-  return (
-    <section className="rounded-[1.35rem] border border-white/10 bg-white/[0.05] p-4">
-      <div className="text-[10px] uppercase tracking-[0.18em] text-aqua">{title}</div>
-      <div className="mt-4 grid gap-3">
-        {sections.map((section) => (
-          <div key={section.label} className="rounded-[1rem] border border-white/10 bg-black/20 p-3">
-            <div className={`text-[10px] uppercase tracking-[0.18em] ${getToneTextClass(section.tone)}`}>{section.label}</div>
-            <div className="mt-3 space-y-2">
-              {(section.items.length > 0 ? section.items : ["No strong signal yet."]).map((item) => (
-                <div key={item} className="rounded-[0.9rem] border border-white/10 bg-white/[0.04] px-3 py-2 text-sm text-slate-200">
-                  {item}
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
     </section>
   );
 }

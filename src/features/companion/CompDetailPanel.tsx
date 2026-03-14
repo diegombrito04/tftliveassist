@@ -6,14 +6,18 @@ import type { CompStatsSnapshot } from "../../core/types/stats";
 import { BoardPreview } from "./ui/BoardPreview";
 import { ChampionItemLoadout } from "./ui/ChampionItemLoadout";
 import { ChampionPortraitStrip } from "./ui/ChampionPortrait";
+import { CompNotesPanel } from "./ui/CompNotesPanel";
 import { CompStatsRow } from "./ui/CompStatsRow";
 import { ItemIconStrip } from "./ui/ItemIcon";
+import { LevelBoardStrip } from "./ui/LevelBoardStrip";
+import { PositioningGrid } from "./ui/PositioningGrid";
 import { StatMetric } from "./ui/StatMetric";
+import { TierBadge } from "./ui/TierBadge";
 import { TraitBadge } from "./ui/TraitBadge";
 import { GameAssetImage } from "./ui/GameAssetImage";
-import { getTierBadgeClass, getToneChipClass, getToneTextClass } from "./ui/visualTokens";
+import { getToneTextClass } from "./ui/visualTokens";
 
-type DetailTab = "overview" | "boards" | "items" | "transitions" | "positioning" | "augments";
+type DetailTab = "overview" | "items" | "boards" | "positioning" | "transitions" | "notes";
 
 interface CompDetailPanelProps {
   modeId: string;
@@ -26,11 +30,11 @@ interface CompDetailPanelProps {
 
 const detailTabs: Array<{ id: DetailTab; label: string }> = [
   { id: "overview", label: "Overview" },
-  { id: "boards", label: "Boards" },
   { id: "items", label: "Items" },
-  { id: "transitions", label: "Transitions" },
+  { id: "boards", label: "Boards" },
   { id: "positioning", label: "Positioning" },
-  { id: "augments", label: "Augments" }
+  { id: "transitions", label: "Transitions" },
+  { id: "notes", label: "Notes" }
 ];
 
 export function CompDetailPanel({
@@ -57,13 +61,7 @@ export function CompDetailPanel({
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="flex items-center gap-3">
-              <div
-                className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-[1rem] border text-xl font-semibold ${getTierBadgeClass(
-                  resolvedStats.tier
-                )}`}
-              >
-                {resolvedStats.tier}
-              </div>
+              <TierBadge tier={resolvedStats.tier} size="md" />
               <div className="min-w-0">
                 <div className="text-[10px] uppercase tracking-[0.22em] text-aqua">
                   {compact ? "Pinned comp" : "Comp inspector"}
@@ -120,55 +118,46 @@ export function CompDetailPanel({
 
       {activeTab === "overview" ? (
         <div className="mt-4 space-y-4">
+          <SectionBlock label="Summary">
+            <p className="text-sm leading-6 text-slate-300">{entry.profile.summary}</p>
+          </SectionBlock>
+
+          <SectionBlock label="Key carries">
+            <ChampionPortraitStrip
+              units={[presentation.carry, presentation.flexUnit].filter((unit): unit is NonNullable<typeof unit> => Boolean(unit))}
+              size="sm"
+              showLabels
+            />
+          </SectionBlock>
+
+          <SectionBlock label="Key frontline">
+            <ChampionPortraitStrip
+              units={[presentation.frontline].filter((unit): unit is NonNullable<typeof unit> => Boolean(unit))}
+              size="sm"
+              showLabels
+            />
+          </SectionBlock>
+
           {finalBoard ? <BoardPreview label="Final board" units={finalBoard.units} note={finalBoard.note} /> : null}
-
-          <div className={`grid gap-3 ${compact ? "grid-cols-1" : "xl:grid-cols-2"}`}>
-            <ChampionItemLoadout loadout={presentation.carryLoadout} />
-            <ChampionItemLoadout loadout={presentation.frontlineLoadout ?? presentation.flexLoadout} />
-          </div>
-
-          <SectionBlock label="Quick start">
-            <ChampionPortraitStrip units={presentation.quickStart} size="sm" showLabels />
-          </SectionBlock>
-
-          <SectionBlock label="Strengths">
-            <NoteList items={entry.intel.strengths} tone="aqua" />
-          </SectionBlock>
-
-          <SectionBlock label="Weaknesses">
-            <NoteList items={entry.intel.weaknesses} tone="ember" />
-          </SectionBlock>
-
-          <SectionBlock label="Assistant-ready context">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <StatMetric label="Board continuity" value={resolvedStats.stability} accent="aqua" compact />
-              <StatMetric label="Pivot risk" value={resolvedStats.contest} accent="ember" compact />
-              <StatMetric label="Item pull" value={entry.profile.itemBias.toUpperCase()} accent="gold" compact />
-              <StatMetric label="Cap timing" value={`Lvl ${entry.profile.targetLevel}`} compact />
-            </div>
-          </SectionBlock>
-        </div>
-      ) : null}
-
-      {activeTab === "boards" ? (
-        <div className="mt-4 space-y-4">
-          {presentation.boards.map((board) => (
-            <BoardPreview key={board.label} label={board.label} units={board.units} note={board.note} />
-          ))}
-
-          <SectionBlock label="Priority units">
-            <ChampionPortraitStrip units={presentation.unitPriority} size="sm" showLabels />
-          </SectionBlock>
         </div>
       ) : null}
 
       {activeTab === "items" ? (
         <div className="mt-4 space-y-4">
-          <div className={`grid gap-3 ${compact ? "grid-cols-1" : "xl:grid-cols-2"}`}>
-            <ChampionItemLoadout loadout={presentation.carryLoadout} />
-            <ChampionItemLoadout loadout={presentation.frontlineLoadout} />
-            {presentation.flexLoadout ? <ChampionItemLoadout loadout={presentation.flexLoadout} /> : null}
-          </div>
+          <SectionBlock label="Core itemization">
+            <div className={`grid gap-3 ${compact ? "grid-cols-1" : "xl:grid-cols-2"}`}>
+              <ChampionItemLoadout loadout={presentation.carryLoadout} />
+              <ChampionItemLoadout loadout={presentation.frontlineLoadout} />
+              {presentation.flexLoadout ? <ChampionItemLoadout loadout={presentation.flexLoadout} /> : null}
+            </div>
+          </SectionBlock>
+
+          <SectionBlock label="Carry items">
+            <div className={`grid gap-3 ${compact ? "grid-cols-1" : "xl:grid-cols-2"}`}>
+              <ChampionItemLoadout loadout={presentation.carryLoadout} />
+              <ChampionItemLoadout loadout={presentation.frontlineLoadout ?? presentation.flexLoadout} />
+            </div>
+          </SectionBlock>
 
           <SectionBlock label="Flexible component path">
             {presentation.flexItems.length > 0 ? (
@@ -188,15 +177,37 @@ export function CompDetailPanel({
         </div>
       ) : null}
 
+      {activeTab === "boards" ? (
+        <div className="mt-4 space-y-4">
+          {finalBoard ? <BoardPreview label="Final board" units={finalBoard.units} note={finalBoard.note} /> : null}
+
+          <SectionBlock label="Level boards">
+            <LevelBoardStrip boards={presentation.boards} />
+          </SectionBlock>
+
+          <SectionBlock label="Priority units">
+            <ChampionPortraitStrip units={presentation.unitPriority} size="sm" showLabels />
+          </SectionBlock>
+        </div>
+      ) : null}
+
+      {activeTab === "positioning" ? (
+        <div className="mt-4 space-y-4">
+          <SectionBlock label="Positioning map">
+            <PositioningGrid items={presentation.positioning} />
+          </SectionBlock>
+        </div>
+      ) : null}
+
       {activeTab === "transitions" ? (
         <div className="mt-4 space-y-4">
-          <SectionBlock label="Quick opener">
+          <SectionBlock label="Quick start">
             <ChampionPortraitStrip units={presentation.quickStart} size="sm" showLabels />
           </SectionBlock>
 
-          {presentation.transitions.map((phase) => (
-            <BoardPreview key={phase.label} label={phase.label} units={phase.units} note={phase.note} compact />
-          ))}
+          <SectionBlock label="Transitions">
+            <LevelBoardStrip boards={presentation.transitions} />
+          </SectionBlock>
 
           <SectionBlock label="Contextual notes">
             <NoteList items={presentation.contextualNotes} tone="gold" />
@@ -204,38 +215,14 @@ export function CompDetailPanel({
         </div>
       ) : null}
 
-      {activeTab === "positioning" ? (
+      {activeTab === "notes" ? (
         <div className="mt-4 space-y-4">
-          {presentation.positioning.map((tip) => (
-            <SectionBlock key={tip.label} label={tip.label}>
-              <div className="space-y-3">
-                <p className="text-sm leading-6 text-slate-200">{tip.note}</p>
-                <ChampionPortraitStrip units={tip.units} size="sm" showLabels />
-                <div
-                  className={`inline-flex rounded-full border px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] ${getToneChipClass(
-                    tip.tone
-                  )}`}
-                >
-                  {tip.label}
-                </div>
-              </div>
-            </SectionBlock>
-          ))}
-        </div>
-      ) : null}
+          <SectionBlock label="Notes">
+            <CompNotesPanel entry={entry} />
+          </SectionBlock>
 
-      {activeTab === "augments" ? (
-        <div className="mt-4 space-y-4">
-          <SectionBlock label="Priority augments">
+          <SectionBlock label="Augment signals">
             <AugmentGrid names={presentation.priorityAugments} />
-          </SectionBlock>
-
-          <SectionBlock label="Situational augments">
-            <AugmentGrid names={presentation.situationalAugments} />
-          </SectionBlock>
-
-          <SectionBlock label="Risk notes">
-            <NoteList items={entry.intel.riskNotes} tone="ember" />
           </SectionBlock>
         </div>
       ) : null}

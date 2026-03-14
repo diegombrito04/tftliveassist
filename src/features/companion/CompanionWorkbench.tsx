@@ -195,71 +195,18 @@ export function CompanionWorkbench({
 
   return (
     <section className="rounded-[2rem] border border-white/10 bg-black/20 p-4 shadow-panel backdrop-blur lg:p-5">
-      <div className="grid gap-4 xl:grid-cols-[232px_minmax(0,1fr)]">
-        <aside className="rounded-[1.6rem] border border-white/10 bg-black/25 p-4">
-          <div className="rounded-[1.3rem] border border-aqua/20 bg-[linear-gradient(180deg,rgba(74,215,209,0.14),rgba(255,255,255,0.03))] p-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-white/10 bg-[#10262f] text-sm font-semibold text-aqua">
-                TL
-              </div>
-              <div>
-                <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-aqua">
-                  {surface === "desktop" ? "Companion App" : "Overlay"}
-                </div>
-                <div className="mt-1 text-lg font-semibold text-white">TFT Live Suite</div>
-              </div>
-            </div>
-            <div className="mt-4 rounded-2xl border border-white/10 bg-black/25 px-3 py-3">
-              <div className="text-[10px] uppercase tracking-[0.22em] text-mist">Current queue</div>
-              <div className="mt-2 text-sm font-semibold text-white">{mode?.name ?? recommendation.context.modeName}</div>
-              <div className="mt-1 text-xs text-slate-300">{recommendation.context.setDisplayName}</div>
-            </div>
-          </div>
-
-          <nav className="mt-4 space-y-2">
-            {sections.map((section) => (
-              <button
-                key={section.id}
-                type="button"
-                onClick={() => {
-                  startTransition(() => {
-                    setActiveSection(section.id);
-                  });
-                }}
-                className={`flex w-full items-center justify-between rounded-2xl border px-3 py-3 text-left transition ${
-                  activeSection === section.id
-                    ? "border-aqua/30 bg-aqua/10 text-white"
-                    : "border-white/10 bg-white/5 text-slate-300 hover:border-white/20 hover:bg-white/10"
-                }`}
-              >
-                <div>
-                  <div className="text-sm font-semibold">{section.label}</div>
-                  <div className="mt-1 text-[11px] uppercase tracking-[0.18em] text-mist">{section.hint}</div>
-                </div>
-                <div className={`h-2.5 w-2.5 rounded-full ${activeSection === section.id ? "bg-aqua" : "bg-white/20"}`} />
-              </button>
-            ))}
-          </nav>
-
-          <div className="mt-4 grid gap-3">
-            <SidebarStat label="Confidence" value={`${recommendation.hero.confidence}%`} tone="aqua" />
-            <SidebarStat label="Risk" value={formatLabel(recommendation.diagnostic.riskLevel)} tone="ember" />
-            <SidebarStat label="Economy" value={formatLabel(recommendation.diagnostic.economyState)} tone="gold" />
-          </div>
-
-          {pinnedComp ? (
-            <div className="mt-4 rounded-[1.35rem] border border-gold/20 bg-gold/10 p-4">
-              <div className="text-[10px] uppercase tracking-[0.18em] text-gold">Pinned comp</div>
-              <div className="mt-2 text-lg font-semibold text-white">{pinnedComp.profile.name}</div>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <Tag label={pinnedComp.profile.coreCarry} tone="gold" compact />
-                {pinnedComp.profile.keyTraits.slice(0, 2).map((trait) => (
-                  <Tag key={trait} label={trait} tone="slate" compact />
-                ))}
-              </div>
-            </div>
-          ) : null}
-        </aside>
+      <div className="space-y-4">
+        <AppTopBar
+          activeSection={activeSection}
+          onSelectSection={(section) => {
+            startTransition(() => {
+              setActiveSection(section);
+            });
+          }}
+          queueLabel={mode?.name ?? recommendation.context.modeName}
+          pinnedLabel={pinnedComp?.profile.name ?? recommendation.hero.profile.name}
+          surface={surface}
+        />
 
         <div className="min-w-0 space-y-4">
           <header className="rounded-[1.6rem] border border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.04),rgba(255,255,255,0.02))] p-4">
@@ -301,7 +248,7 @@ export function CompanionWorkbench({
 
             {activeSection === "comps" ? (
               <div className="mt-4 rounded-[1.35rem] border border-white/10 bg-black/20 p-3">
-                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[150px_160px_150px_150px_180px_180px_180px_minmax(0,1fr)]">
+                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[150px_160px_150px_150px_180px_180px_minmax(0,1fr)_54px_128px]">
                   <FilterReadout label="Queue" value={mode?.name ?? recommendation.context.modeName} />
                   <FilterReadout label="Patch" value={mode?.setDisplayName ?? recommendation.context.setDisplayName} />
                   <FilterReadout
@@ -313,17 +260,10 @@ export function CompanionWorkbench({
                     value={compStats ? (compStats.source === "riot-ladder-sample" ? "Ladder" : "Personal") : "Catalog"}
                   />
                   <SelectField
-                    label="Situation"
+                    label="Tags"
                     value={tempoFilter}
                     options={tempoOptions}
                     onChange={(value) => setTempoFilter(value as TempoFilter)}
-                    compact
-                  />
-                  <SelectField
-                    label="Item pull"
-                    value={biasFilter}
-                    options={biasOptions}
-                    onChange={(value) => setBiasFilter(value as BiasFilter)}
                     compact
                   />
                   <SelectField
@@ -343,6 +283,22 @@ export function CompanionWorkbench({
                     placeholder={getSearchPlaceholder(activeSection)}
                     compact
                   />
+                  <IconFilterButton label="Settings" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!selectedComp) {
+                        return;
+                      }
+
+                      setPinnedCompId(
+                        pinnedComp?.profile.id === selectedComp.profile.id ? null : selectedComp.profile.id
+                      );
+                    }}
+                    className="rounded-2xl border border-gold/25 bg-gold/10 px-4 py-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold"
+                  >
+                    Pin Mode
+                  </button>
                 </div>
               </div>
             ) : (
@@ -423,7 +379,7 @@ export function CompanionWorkbench({
           ) : null}
 
           {activeSection === "comps" ? (
-            <div className={`grid gap-4 ${compact ? "xl:grid-cols-1" : "xl:grid-cols-[minmax(0,1fr)_420px]"}`}>
+            <div className={`grid gap-4 ${compact ? "xl:grid-cols-1" : "xl:grid-cols-[minmax(0,7fr)_minmax(360px,3fr)]"}`}>
               <div className="space-y-4">
                 <div className="space-y-3">
                   {filteredComps.length > 0 ? (
@@ -553,6 +509,64 @@ function WorkbenchCard({
   );
 }
 
+function AppTopBar({
+  activeSection,
+  onSelectSection,
+  queueLabel,
+  pinnedLabel,
+  surface
+}: {
+  activeSection: WorkspaceSection;
+  onSelectSection: (section: WorkspaceSection) => void;
+  queueLabel: string;
+  pinnedLabel: string;
+  surface: "desktop" | "overlay";
+}) {
+  return (
+    <div className="rounded-[1.45rem] border border-white/10 bg-[linear-gradient(180deg,rgba(255,255,255,0.045),rgba(255,255,255,0.02))] px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-2xl border border-white/10 bg-[#10262f] text-sm font-semibold text-aqua">
+            TL
+          </div>
+          <div>
+            <div className="text-[10px] uppercase tracking-[0.2em] text-aqua">{surface === "desktop" ? "Live Suite" : "Overlay Suite"}</div>
+            <div className="mt-1 text-lg font-semibold text-white">TFT Live Assistant</div>
+          </div>
+        </div>
+
+        <nav className="flex flex-wrap items-center gap-2">
+          {sections.map((section) => (
+            <button
+              key={section.id}
+              type="button"
+              onClick={() => onSelectSection(section.id)}
+              className={`rounded-full border px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] transition ${
+                activeSection === section.id
+                  ? "border-aqua/30 bg-aqua/10 text-aqua"
+                  : "border-white/10 bg-black/20 text-slate-200 hover:border-white/18"
+              }`}
+            >
+              {section.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            className="rounded-full border border-white/10 bg-black/20 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-300"
+          >
+            Settings
+          </button>
+        </nav>
+
+        <div className="flex flex-wrap gap-2">
+          <InfoPill label="Queue" value={queueLabel} />
+          <InfoPill label="Pinned" value={pinnedLabel} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function SearchField({
   value,
   onChange,
@@ -614,6 +628,19 @@ function FilterReadout({ label, value }: { label: string; value: string }) {
       <div className="text-[10px] uppercase tracking-[0.18em] text-mist">{label}</div>
       <div className="mt-2 truncate text-sm font-semibold text-white">{value}</div>
     </div>
+  );
+}
+
+function IconFilterButton({ label }: { label: string }) {
+  return (
+    <button
+      type="button"
+      className="flex items-center justify-center rounded-2xl border border-white/10 bg-black/25 px-3 py-3 text-xs font-semibold uppercase tracking-[0.18em] text-slate-200"
+      aria-label={label}
+      title={label}
+    >
+      []
+    </button>
   );
 }
 
@@ -690,23 +717,6 @@ function HeaderPill({ label, value }: { label: string; value: string }) {
   );
 }
 
-function SidebarStat({
-  label,
-  value,
-  tone
-}: {
-  label: string;
-  value: string;
-  tone: "aqua" | "gold" | "ember";
-}) {
-  return (
-    <div className="rounded-2xl border border-white/10 bg-white/5 px-3 py-3">
-      <div className={`text-[10px] uppercase tracking-[0.22em] ${getToneTextClass(tone)}`}>{label}</div>
-      <div className="mt-2 text-lg font-semibold text-white">{value}</div>
-    </div>
-  );
-}
-
 function Metric({
   label,
   value,
@@ -759,7 +769,7 @@ function getSectionTitle(section: WorkspaceSection) {
   }
 
   if (section === "comps") {
-    return "Comp Library";
+    return "Top TFT Team Comps";
   }
 
   if (section === "augments") {
@@ -775,7 +785,7 @@ function getSectionTitle(section: WorkspaceSection) {
 
 function getToolbarSubtitle(section: WorkspaceSection, setLabel: string) {
   if (section === "comps") {
-    return `Structured like a premium comps hub: filters, row cards and persistent inspector for ${setLabel}.`;
+    return `A tier list of the best team compositions, visualized for fast scanning and a persistent inspector for ${setLabel}.`;
   }
 
   if (section === "in-game") {
