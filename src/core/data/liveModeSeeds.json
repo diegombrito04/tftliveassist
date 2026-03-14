@@ -1,0 +1,73 @@
+[
+  {
+    "id": "standard-ranked",
+    "name": "Standard / Ranked",
+    "description": "Primary live TFT queue on the current main set.",
+    "status": "confirmed-live",
+    "variantKind": "standard",
+    "primaryMutator": "TFTSet16",
+    "mutatorConfidence": "confirmed",
+    "setDisplayName": "Lore & Legends",
+    "queueIds": [1090, 1100, 2200],
+    "availability": null,
+    "notes": "Public availability confirmed from official TFT launch coverage for Lore & Legends.",
+    "sourceUrls": [
+      "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/lore-and-legends-gameplay-overview/",
+      "https://developer.riotgames.com/docs/tft"
+    ]
+  },
+  {
+    "id": "double-up",
+    "name": "Double Up",
+    "description": "Co-op live mode using the current set's pairs variant.",
+    "status": "confirmed-live",
+    "variantKind": "double-up",
+    "primaryMutator": "TFTSet16_PAIRS",
+    "mutatorConfidence": "inferred",
+    "setDisplayName": "Lore & Legends",
+    "queueIds": [1140, 1150, 1160],
+    "availability": null,
+    "notes": "Mode availability is confirmed publicly. The specific mutator mapping to the pairs variant is inferred from the CommunityDragon set data.",
+    "sourceUrls": [
+      "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/lore-and-legends-gameplay-overview/",
+      "https://raw.communitydragon.org/latest/cdragon/tft/en_us.json"
+    ]
+  },
+  {
+    "id": "festival-of-beasts-revival",
+    "name": "Revival: Festival of Beasts",
+    "description": "Current revival queue based on the Festival of Beasts ruleset.",
+    "status": "confirmed-live",
+    "variantKind": "event",
+    "primaryMutator": "TFTSet4_Act2",
+    "mutatorConfidence": "confirmed",
+    "setDisplayName": "Revival: Festival of Beasts",
+    "queueIds": [6100, 6110],
+    "availability": null,
+    "notes": "Publicly confirmed through the Lunar Revel 2026 revival announcement.",
+    "sourceUrls": [
+      "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/lunar-revel-2026-revival-festival-of-beasts",
+      "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/tftsets.json"
+    ]
+  },
+  {
+    "id": "chonccs-treasure",
+    "name": "Choncc's Treasure",
+    "description": "Limited-time event mode with a publicly dated availability window.",
+    "status": "confirmed-live",
+    "variantKind": "event",
+    "primaryMutator": "TFTSetEventCT",
+    "mutatorConfidence": "inferred",
+    "setDisplayName": "Lore & Legends",
+    "queueIds": [1190, 1210],
+    "availability": {
+      "startsAt": "2026-03-04",
+      "endsAt": "2026-04-14"
+    },
+    "notes": "Event dates are official. The mapping to TFTSetEventCT is inferred from active client metadata and mutator naming.",
+    "sourceUrls": [
+      "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/choncc-s-treasure-returns",
+      "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/tftsets.json"
+    ]
+  }
+]

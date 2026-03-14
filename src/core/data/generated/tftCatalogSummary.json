@@ -1,0 +1,328 @@
+{
+  "generatedAt": "2026-03-13T23:49:48.118Z",
+  "currentDate": "2026-03-13",
+  "sources": [
+    {
+      "label": "CommunityDragon gameplay catalog",
+      "url": "https://raw.communitydragon.org/latest/cdragon/tft/en_us.json"
+    },
+    {
+      "label": "CommunityDragon active TFT sets",
+      "url": "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/tftsets.json"
+    },
+    {
+      "label": "CommunityDragon queue catalog",
+      "url": "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/queues.json"
+    }
+  ],
+  "clientActiveSets": [
+    {
+      "mutator": "TFTSetTutorial",
+      "displayName": "TUTORIAL",
+      "plannerDisplayName": null
+    },
+    {
+      "mutator": "TFTSet15",
+      "displayName": "K.O. Coliseum",
+      "plannerDisplayName": "K.O. Coliseum"
+    },
+    {
+      "mutator": "TFTSet16",
+      "displayName": "Lore & Legends",
+      "plannerDisplayName": "Lore & Legends"
+    },
+    {
+      "mutator": "TFTSet4_Act2",
+      "displayName": "FATES",
+      "plannerDisplayName": "Revival: Festival of Beasts"
+    },
+    {
+      "mutator": "TFTSetEventCT",
+      "displayName": "Lore & Legends",
+      "plannerDisplayName": "Lore & Legends"
+    }
+  ],
+  "liveModes": [
+    {
+      "id": "standard-ranked",
+      "name": "Standard / Ranked",
+      "description": "Primary live TFT queue on the current main set.",
+      "status": "confirmed-live",
+      "variantKind": "standard",
+      "primaryMutator": "TFTSet16",
+      "mutatorConfidence": "confirmed",
+      "setDisplayName": "Lore & Legends",
+      "queueIds": [
+        1090,
+        1100,
+        2200
+      ],
+      "availability": null,
+      "notes": "Public availability confirmed from official TFT launch coverage for Lore & Legends.",
+      "sourceUrls": [
+        "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/lore-and-legends-gameplay-overview/",
+        "https://developer.riotgames.com/docs/tft"
+      ],
+      "queueLabels": [
+        "Teamfight Tactics (Normal)",
+        "Teamfight Tactics (Ranked)"
+      ]
+    },
+    {
+      "id": "double-up",
+      "name": "Double Up",
+      "description": "Co-op live mode using the current set's pairs variant.",
+      "status": "confirmed-live",
+      "variantKind": "double-up",
+      "primaryMutator": "TFTSet16_PAIRS",
+      "mutatorConfidence": "inferred",
+      "setDisplayName": "Lore & Legends",
+      "queueIds": [
+        1140,
+        1150,
+        1160
+      ],
+      "availability": null,
+      "notes": "Mode availability is confirmed publicly. The specific mutator mapping to the pairs variant is inferred from the CommunityDragon set data.",
+      "sourceUrls": [
+        "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/lore-and-legends-gameplay-overview/",
+        "https://raw.communitydragon.org/latest/cdragon/tft/en_us.json"
+      ],
+      "queueLabels": [
+        "Teamfight Tactics (Normal Double Up)",
+        "Teamfight Tactics (Double Up)"
+      ]
+    },
+    {
+      "id": "festival-of-beasts-revival",
+      "name": "Revival: Festival of Beasts",
+      "description": "Current revival queue based on the Festival of Beasts ruleset.",
+      "status": "confirmed-live",
+      "variantKind": "event",
+      "primaryMutator": "TFTSet4_Act2",
+      "mutatorConfidence": "confirmed",
+      "setDisplayName": "Revival: Festival of Beasts",
+      "queueIds": [
+        6100,
+        6110
+      ],
+      "availability": null,
+      "notes": "Publicly confirmed through the Lunar Revel 2026 revival announcement.",
+      "sourceUrls": [
+        "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/lunar-revel-2026-revival-festival-of-beasts",
+        "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/tftsets.json"
+      ],
+      "queueLabels": [
+        "Revival: Festival of Beasts"
+      ]
+    },
+    {
+      "id": "chonccs-treasure",
+      "name": "Choncc's Treasure",
+      "description": "Limited-time event mode with a publicly dated availability window.",
+      "status": "confirmed-live",
+      "variantKind": "event",
+      "primaryMutator": "TFTSetEventCT",
+      "mutatorConfidence": "inferred",
+      "setDisplayName": "Lore & Legends",
+      "queueIds": [
+        1190,
+        1210
+      ],
+      "availability": {
+        "startsAt": "2026-03-04",
+        "endsAt": "2026-04-14"
+      },
+      "notes": "Event dates are official. The mapping to TFTSetEventCT is inferred from active client metadata and mutator naming.",
+      "sourceUrls": [
+        "https://teamfighttactics.leagueoflegends.com/en-us/news/game-updates/choncc-s-treasure-returns",
+        "https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/tftsets.json"
+      ],
+      "queueLabels": [
+        "Teamfight Tactics (Choncc's Treasure)"
+      ]
+    }
+  ],
+  "featuredSets": [
+    {
+      "setNumber": 16,
+      "mutator": "TFTSet16",
+      "baseName": "Lore & Legends",
+      "displayName": "Lore & Legends",
+      "variantKind": "standard",
+      "status": "confirmed-live",
+      "activeInClient": true,
+      "liveModeIds": [
+        "standard-ranked"
+      ],
+      "counts": {
+        "champions": 105,
+        "traits": 53,
+        "augments": 276,
+        "rawItemEntries": 407,
+        "gameplayItems": 246,
+        "itemsByKind": {
+          "support": 16,
+          "consumable": 58,
+          "unit-grant": 32,
+          "encounter-reward": 3,
+          "augment": 35,
+          "emblem": 42,
+          "system": 70,
+          "completed": 73,
+          "other": 56,
+          "artifact": 12,
+          "component": 10
+        }
+      }
+    },
+    {
+      "setNumber": 4,
+      "mutator": "TFTSet4_Act2",
+      "baseName": "Revival: Festival of Beasts",
+      "displayName": "Revival: Festival of Beasts Event",
+      "variantKind": "event",
+      "status": "confirmed-live",
+      "activeInClient": true,
+      "liveModeIds": [
+        "festival-of-beasts-revival"
+      ],
+      "counts": {
+        "champions": 72,
+        "traits": 33,
+        "augments": 324,
+        "rawItemEntries": 286,
+        "gameplayItems": 180,
+        "itemsByKind": {
+          "support": 16,
+          "consumable": 52,
+          "unit-grant": 8,
+          "encounter-reward": 3,
+          "emblem": 16,
+          "system": 52,
+          "artifact": 14,
+          "completed": 71,
+          "augment": 1,
+          "other": 43,
+          "component": 10
+        }
+      }
+    },
+    {
+      "setNumber": 16,
+      "mutator": "TFTSet16_PAIRS",
+      "baseName": "Lore & Legends",
+      "displayName": "Lore & Legends Double Up",
+      "variantKind": "double-up",
+      "status": "inferred-live",
+      "activeInClient": false,
+      "liveModeIds": [
+        "double-up"
+      ],
+      "counts": {
+        "champions": 105,
+        "traits": 53,
+        "augments": 267,
+        "rawItemEntries": 428,
+        "gameplayItems": 250,
+        "itemsByKind": {
+          "support": 16,
+          "consumable": 62,
+          "unit-grant": 33,
+          "encounter-reward": 3,
+          "augment": 35,
+          "emblem": 42,
+          "system": 71,
+          "completed": 73,
+          "other": 71,
+          "artifact": 12,
+          "component": 10
+        }
+      }
+    },
+    {
+      "setNumber": 16,
+      "mutator": "TFTSetEventCT",
+      "baseName": "Lore & Legends",
+      "displayName": "Lore & Legends Event",
+      "variantKind": "event",
+      "status": "inferred-live",
+      "activeInClient": true,
+      "liveModeIds": [
+        "chonccs-treasure"
+      ],
+      "counts": {
+        "champions": 105,
+        "traits": 53,
+        "augments": 266,
+        "rawItemEntries": 412,
+        "gameplayItems": 248,
+        "itemsByKind": {
+          "support": 16,
+          "consumable": 58,
+          "unit-grant": 32,
+          "encounter-reward": 3,
+          "augment": 35,
+          "emblem": 42,
+          "system": 73,
+          "completed": 73,
+          "other": 56,
+          "artifact": 14,
+          "component": 10
+        }
+      }
+    },
+    {
+      "setNumber": 15,
+      "mutator": "TFTSet15",
+      "baseName": "K.O. Coliseum",
+      "displayName": "K.O. Coliseum",
+      "variantKind": "standard",
+      "status": "client-active",
+      "activeInClient": true,
+      "liveModeIds": [],
+      "counts": {
+        "champions": 71,
+        "traits": 173,
+        "augments": 328,
+        "rawItemEntries": 346,
+        "gameplayItems": 204,
+        "itemsByKind": {
+          "support": 16,
+          "consumable": 71,
+          "unit-grant": 8,
+          "encounter-reward": 3,
+          "augment": 4,
+          "other": 67,
+          "system": 64,
+          "emblem": 18,
+          "completed": 73,
+          "artifact": 12,
+          "component": 10
+        }
+      }
+    },
+    {
+      "setNumber": 1,
+      "mutator": "TFTSetTutorial",
+      "baseName": "TUTORIAL",
+      "displayName": "TUTORIAL",
+      "variantKind": "tutorial",
+      "status": "client-active",
+      "activeInClient": true,
+      "liveModeIds": [],
+      "counts": {
+        "champions": 40,
+        "traits": 19,
+        "augments": 6,
+        "rawItemEntries": 3,
+        "gameplayItems": 3,
+        "itemsByKind": {
+          "completed": 1,
+          "component": 2
+        }
+      }
+    }
+  ],
+  "queueCatalogSize": 86
+}
